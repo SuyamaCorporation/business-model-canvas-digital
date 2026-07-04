@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ビジネスモデルキャンバス デジタルビルダー</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: 'Segoe UI', system-ui, sans-serif; }
+  .block-cell { min-height: 120px; position: relative; cursor: pointer; transition: background 0.2s; }
+  .block-cell:hover { background: rgba(99,102,241,0.08) !important; }
+  .block-cell textarea {
+    width: 100%; height: 100%; min-height: 100px; background: transparent;
+    border: none; outline: none; resize: none; font-size: 0.82rem;
+    color: #1e293b; line-height: 1.5;
+  }
+  .block-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.55; margin-bottom: 4px; }
+  .block-title { font-size: 0.92rem; font-weight: 700; margin-bottom: 6px; }
+  .bmc-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; grid-template-rows: auto auto auto; gap: 2px; background: #e2e8f0; border: 2px solid #e2e8f0; }
+  @media (max-width: 768px) {
+    .bmc-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media print { .no-print { display: none !important; } body { background: white; } }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #22c55e; color: white; padding: 10px 20px; border-radius: 8px; font-weight: 600; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 9999; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+<div class="max-w-7xl mx-auto px-2 py-6">
+  <div class="flex flex-wrap items-center justify-between mb-4 gap-3 no-print">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-800">📊 ビジネスモデルキャンバス</h1>
+      <p class="text-slate-500 text-sm">Osterwalder式 9ブロック デジタルビルダー</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <input id="canvasTitle" type="text" placeholder="キャンバス名を入力..." aria-label="キャンバス名"
+        class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white">
+      <button onclick="saveJSON()" aria-label="JSONで保存"
+        class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors">
+        💾 JSON保存
+      </button>
+      <button onclick="loadJSON()" aria-label="JSONを読込"
+        class="bg-slate-600 hover:bg-slate-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors">
+        📂 JSON読込
+      </button>
+      <button onclick="copyText()" aria-label="テキストをコピー"
+        class="bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors">
+        📋 テキストコピー
+      </button>
+      <button onclick="clearAll()" aria-label="全てクリア"
+        class="bg-red-500 hover:bg-red-600 text-white px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors">
+        🗑️ クリア
+      </button>
+    </div>
+  </div>
+
+  <!-- BMC Grid -->
+  <div class="bmc-grid rounded-xl overflow-hidden shadow-lg">
+    <!-- Row 1: KP | KA | VP | CR | CS -->
+    <div class="block-cell bg-purple-50 p-3" style="grid-column:1; grid-row:1/3;">
+      <div class="block-label text-purple-600">Key Partners</div>
+      <div class="block-title text-purple-800">🤝 KP — キーパートナー</div>
+      <textarea id="kp" aria-label="キーパートナー" placeholder="• 主要なパートナー&#10;• 主要なサプライヤー&#10;• どのリソースをパートナーから取得するか&#10;• パートナーはどの活動を実行するか"></textarea>
+    </div>
+    <div class="block-cell bg-blue-50 p-3" style="grid-column:2; grid-row:1;">
+      <div class="block-label text-blue-600">Key Activities</div>
+      <div class="block-title text-blue-800">⚙️ KA — 主要活動</div>
+      <textarea id="ka" aria-label="主要活動" placeholder="• 価値提案が必要とする主要活動&#10;• 流通チャネルに必要な活動&#10;• 顧客関係に必要な活動&#10;• 収益の流れに必要な活動"></textarea>
+    </div>
+    <div class="block-cell bg-indigo-100 p-3" style="grid-column:3; grid-row:1/3;">
+      <div class="block-label text-indigo-700">Value Propositions</div>
+      <div class="block-title text-indigo-900">💎 VP — 価値提案</div>
+      <textarea id="vp" aria-label="価値提案" style="min-height:220px" placeholder="• どんな価値を顧客に届けるか&#10;• 顧客の問題を解決するか&#10;• 顧客ニーズをどう満たすか&#10;• 製品・サービスの束&#10;• 新規性/パフォーマンス/カスタマイゼーション"></textarea>
+    </div>
+    <div class="block-cell bg-green-50 p-3" style="grid-column:4; grid-row:1;">
+      <div class="block-label text-green-600">Customer Relationships</div>
+      <div class="block-title text-green-800">💬 CR — 顧客との関係</div>
+      <textarea id="cr" aria-label="顧客との関係" placeholder="• セルフサービス&#10;• 自動化サービス&#10;• コミュニティ&#10;• 共同創造&#10;• 専任のパーソナルアシスタンス"></textarea>
+    </div>
+    <div class="block-cell bg-emerald-100 p-3" style="grid-column:5; grid-row:1/3;">
+      <div class="block-label text-emerald-700">Customer Segments</div>
+      <div class="block-title text-emerald-900">👥 CS — 顧客セグメント</div>
+      <textarea id="cs" aria-label="顧客セグメント" style="min-height:220px" placeholder="• 誰のために価値を創出するか&#10;• 最も重要な顧客は誰か&#10;&#10;セグメント例:&#10;• マスマーケット&#10;• ニッチマーケット&#10;• セグメント化&#10;• 多様化&#10;• 多面的プラットフォーム"></textarea>
+    </div>
+
+    <!-- Row 2: (KP continues) | KR | (VP continues) | CH | (CS continues) -->
+    <div class="block-cell bg-sky-50 p-3" style="grid-column:2; grid-row:2;">
+      <div class="block-label text-sky-600">Key Resources</div>
+      <div class="block-title text-sky-800">🏭 KR — 主要リソース</div>
+      <textarea id="kr" aria-label="主要リソース" placeholder="• 物理的リソース&#10;• 知的リソース&#10;• 人的リソース&#10;• 財務リソース"></textarea>
+    </div>
+    <div class="block-cell bg-teal-50 p-3" style="grid-column:4; grid-row:2;">
+      <div class="block-label text-teal-600">Channels</div>
+      <div class="block-title text-teal-800">📦 CH — チャネル</div>
+      <textarea id="ch" aria-label="チャネル" placeholder="• 認知チャネル&#10;• 評価チャネル&#10;• 購買チャネル&#10;• 配送チャネル&#10;• アフターサービスチャネル"></textarea>
+    </div>
+
+    <!-- Row 3: Cst (costs) spanning 2.5 | RS (revenue) spanning 2.5 -->
+    <div class="block-cell bg-orange-50 p-3" style="grid-column:1/3; grid-row:3;">
+      <div class="block-label text-orange-600">Cost Structure</div>
+      <div class="block-title text-orange-800">💸 Cst — コスト構造</div>
+      <textarea id="cst" aria-label="コスト構造" placeholder="• ビジネスモデルに内在する最も重要なコスト&#10;• 最もコストのかかる主要リソースは何か&#10;• 最もコストのかかる主要活動は何か&#10;&#10;コスト主導型 vs 価値主導型"></textarea>
+    </div>
+    <div class="block-cell bg-yellow-50 p-3" style="grid-column:3/6; grid-row:3;">
+      <div class="block-label text-yellow-700">Revenue Streams</div>
+      <div class="block-title text-yellow-900">💰 RS — 収益の流れ</div>
+      <textarea id="rs" aria-label="収益の流れ" placeholder="• 顧客が本当に支払いたいと思う価値は何か&#10;• 現在、何のために支払っているか&#10;• どのように支払いたいか&#10;&#10;収益タイプ: 資産販売/利用料/購読料/レンタル/ライセンス/仲介手数料/広告"></textarea>
+    </div>
+  </div>
+
+  <!-- Hidden file input -->
+  <input type="file" id="fileInput" accept=".json" class="hidden" onchange="handleFileLoad(event)" aria-label="JSONファイルを選択">
+
+  <!-- Last saved indicator -->
+  <div class="mt-3 text-xs text-slate-400 text-right no-print" id="savedIndicator">未保存</div>
+</div>
+
+<div id="toast" class="toast">✅ コピーしました！</div>
+
+<script>
+const BLOCKS = ['kp','ka','vp','cr','cs','kr','ch','cst','rs'];
+const BLOCK_NAMES = {
+  kp:'キーパートナー', ka:'主要活動', vp:'価値提案', cr:'顧客との関係',
+  cs:'顧客セグメント', kr:'主要リソース', ch:'チャネル',
+  cst:'コスト構造', rs:'収益の流れ'
+};
+
+function getValues() {
+  const data = { title: document.getElementById('canvasTitle').value };
+  BLOCKS.forEach(b => data[b] = document.getElementById(b).value);
+  return data;
+}
+
+function setValues(data) {
+  if (data.title) document.getElementById('canvasTitle').value = data.title;
+  BLOCKS.forEach(b => { if (data[b]) document.getElementById(b).value = data[b]; });
+}
+
+function saveJSON() {
+  const data = getValues();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `bmc-${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  localStorage.setItem('bmc_data', JSON.stringify(data));
+  document.getElementById('savedIndicator').textContent = `最終保存: ${new Date().toLocaleTimeString('ja-JP')}`;
+  showToast('💾 JSONを保存しました！');
+}
+
+function loadJSON() {
+  document.getElementById('fileInput').click();
+}
+
+function handleFileLoad(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      setValues(data);
+      showToast('📂 読み込みました！');
+      autoSave();
+    } catch { alert('JSONファイルの読み込みに失敗しました。'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function copyText() {
+  const data = getValues();
+  let text = `# ビジネスモデルキャンバス: ${data.title || '(タイトルなし)'}\n\n`;
+  BLOCKS.forEach(b => {
+    if (data[b]) text += `## ${BLOCK_NAMES[b]}\n${data[b]}\n\n`;
+  });
+  navigator.clipboard.writeText(text).then(() => showToast('📋 テキストをコピーしました！'));
+}
+
+function clearAll() {
+  if (!confirm('全ての内容をクリアしますか？')) return;
+  document.getElementById('canvasTitle').value = '';
+  BLOCKS.forEach(b => document.getElementById(b).value = '');
+  localStorage.removeItem('bmc_data');
+  document.getElementById('savedIndicator').textContent = '未保存';
+}
+
+function autoSave() {
+  localStorage.setItem('bmc_data', JSON.stringify(getValues()));
+  document.getElementById('savedIndicator').textContent = `自動保存: ${new Date().toLocaleTimeString('ja-JP')}`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Auto-save on input
+BLOCKS.forEach(b => document.getElementById(b).addEventListener('input', autoSave));
+document.getElementById('canvasTitle').addEventListener('input', autoSave);
+
+// Load on start
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('bmc_data');
+  if (saved) {
+    setValues(JSON.parse(saved));
+    document.getElementById('savedIndicator').textContent = `自動保存データ読込済`;
+  }
+});
+</script>
+</body>
+</html>
